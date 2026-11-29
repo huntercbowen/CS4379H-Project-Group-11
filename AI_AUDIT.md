@@ -50,6 +50,7 @@ Roles: Reviewer, Archaeologist, Student Researcher, Reproducibility Checker, Qua
 | 20 | 2026-11-28 | Reproducibility Checker | ChatGPT assisted with README setup instructions, offline demo steps, limitations, and metric explanations. | OK | yes | Julian verified Python 3.13.7, ran all 50 tests successfully, and exercised CLI options 7 and 8 on macOS. | Julian Gomez |
 | 21 | 2026-11-28 | Archaeologist | ChatGPT suggested Cybench as prior research and CryptoQA as subsequent research related to AICrypto. | OK | yes | Julian checked AICrypto Section 2.3 for its Cybench citation and CryptoQA Section 2.1 and reference 97 for its discussion and citation of AICrypto. CryptoQA extends the research direction rather than reproducing AICrypto. | Julian Gomez |
 | 22 | 2026-11-29 | Reproducibility Checker | ChatGPT assisted with unit testing and error handling. | CW | yes | Checked by running unit tests, discovered error in gemini_provider. Fixed issue and ran unit tests again. | Hunter Bowen |
+| 23 | 2026-11-29 | Reproducibility Checker | ChatGPT revised the README to clarify setup, offline demonstrations, batch experiments, result paths, and limitations. | OK | partially | Julian updated to commit 4ac8658 and ran all 65 tests successfully on Python 3.13.7/macOS. Assistant checked documented demo examples and batch preview on Python 3.12.14/Linux. Full review of the revised instructions remains pending. | Julian Gomez; ChatGPT |
 
 ## Verification before submission and implementation
 

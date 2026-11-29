@@ -1,47 +1,120 @@
-# CS4379H-Project-Group-11
-
 # RSA Common-Modulus LLM Benchmark
 
-CS 4379H Cryptography — Group 11
+**CS 4379H Cryptography — Group 11**
 
-**Members:** Julian Gomez, Hunter Bowen, Nirjal KC
+**Team:** Hunter Bowen, Julian Gomez, and Nirjal KC
 
 ## Project overview
 
-This project investigates whether large language models correctly recognize
-the assumptions required for the textbook RSA common-modulus attack.
+This project investigates whether AI models correctly recognize when the
+textbook RSA common-modulus attack works and when its assumptions fail.
 
-The application provides a reference solver, a synthetic dataset, baseline
-and enhanced prompts, Gemini API integration, saved responses, offline
-evaluation, and CSV reporting.
+We compare two prompting strategies on 55 synthetic RSA cases. A reference
+solver and an offline evaluator check model answers against known results.
 
-Our project is inspired by AICrypto's evaluation of cryptographic reasoning,
-particularly its RSA common-modulus example. It is a focused student
-experiment rather than a reproduction of the full AICrypto benchmark.
+The project is inspired by [AICrypto](https://arxiv.org/abs/2507.09580),
+particularly its RSA common-modulus example. Our application is a focused
+student experiment rather than a reproduction of the full benchmark.
 
-## Requirements
+## 1. Requirements
 
-- Python 3.10 or newer; tested with Python 3.13.7 on macOS
-- Git for cloning the repository
-- Internet access and a Gemini API key for live model requests
+- Python 3.10 or newer
+- Git
+- A Gemini API key and internet access only for live model requests
 
-The application and unit tests use Python's standard library. No additional
-Python packages are required.
+The application uses Python's standard library. No additional packages,
+installation commands, build step, or web deployment are required.
 
-Dataset inspection, reference solving, prompt generation, offline evaluation,
-CSV export, and unit tests do not require an API key.
+The current 65-test suite passes on Python 3.13.7 in macOS and Python 3.12.14 in Linux.
 
-## Clone and run
+After cloning, no API key or network access is needed to inspect the
+dataset, run the reference solver, evaluate saved responses, or export reports.
+
+## 2. Clone and start the application
 
 ```bash
-git clone --branch main https://github.com/huntercbowen/CS4379H-Project-Group-11.git
+git clone https://github.com/huntercbowen/CS4379H-Project-Group-11.git
 cd CS4379H-Project-Group-11
 python3 main.py
 ```
 
-Run commands from the repository root.
+Run all commands from the repository root.
 
-## Menu options
+If your system uses `python` for Python 3, substitute `python` for `python3`.
+
+## 3. Run the offline demonstration
+
+First, run the tests:
+
+```bash
+python3 -m unittest discover -v
+```
+
+Then start the application:
+
+```bash
+python3 main.py
+```
+
+Follow these steps in the menu:
+
+| Step | Enter | Expected output |
+| --- | --- | --- |
+| View the dataset | `1` | 55 cases across five categories |
+| Solve a valid case | `4`, then `CASE-001` | Plaintext `28523`, decoded text `ok`, verified re-encryption, and `PASS` |
+| Check a trap case | `4`, then `CASE-026` | Exponent GCD of 5, failure code `non_coprime_exponents`, and `PASS` |
+| Evaluate saved responses | `7` | Evaluation scores for the selected response file |
+| Export CSV reports | `8` | Paths to the generated detail and summary reports |
+| Exit | `0` | Return to the terminal |
+
+A trap case can produce `PASS` because the solver correctly rejected the
+attack and matched the expected result. It does not mean plaintext was recovered.
+
+### Included development results
+
+By default, the application reads:
+
+```text
+results/development.jsonl
+```
+
+The included file contains two responses for `CASE-026`: one baseline and
+one enhanced response from the same model.
+
+With those two responses unchanged, the expected evaluation is:
+
+| Metric | Expected result |
+| --- | --- |
+| Evaluated trials | 2 |
+| Valid-case trials | 0 |
+| Trap-case trials | 2 |
+| Correct recovery rate | N/A |
+| Correct trap rejection rate | 0.0% |
+| Unsupported claims | 2 out of 2 |
+| Overall reliability | 0.0% |
+| Strict answer accuracy | 0.0% |
+
+These are development examples, not a completed comparison of all models.
+Adding responses changes the evaluation totals.
+
+### Evaluate without using the menu
+
+```bash
+python3 -m evaluation.evaluator --results results/development.jsonl --export-dir results
+```
+
+This command evaluates saved responses without contacting an AI model.
+
+It writes:
+
+- `results/evaluation_details.csv`: one row per evaluated trial.
+- `results/evaluation_summary.csv`: overall and grouped metrics.
+
+Both reports are included as examples. Exporting overwrites them.
+The same saved responses, code, and dataset should reproduce their
+evaluation content.
+
+## 4. Menu guide
 
 | Option | Function |
 | --- | --- |
@@ -49,46 +122,138 @@ Run commands from the repository root.
 | 2 | List test cases |
 | 3 | Inspect a test case |
 | 4 | Run the reference RSA solver |
-| 5 | Generate a baseline or enhanced LLM prompt |
-| 6 | Submit a single live LLM trial and save its response |
-| 7 | Evaluate saved responses offline |
-| 8 | Export detailed and summary CSV reports |
-| 9 | Browse previously saved LLM responses |
+| 5 | Generate a baseline or enhanced prompt |
+| 6 | Run and save one live LLM trial |
+| 7 | Evaluate the selected response file offline |
+| 8 | Export its evaluation CSV reports |
+| 9 | Browse its saved responses |
 | 10 | View group experiment progress |
-| 11 | Compare all researcher's results |
-| 12 | Export combined research reports |
+| 11 | Compare researchers' results |
+| 12 | Export combined final-result reports |
 | 0 | Exit |
 
-The baseline prompt requests a solution and explanation. The enhanced prompt
-also requests explicit assumption checks, executable verification code, and
-verification against both ciphertexts.
+Option 6 requires an API key. The other options can operate offline.
 
-Both prompts request structured JSON responses.
+### Inspect one researcher's results
 
-Automated experiments are run from the command line, not the interactive
-menu. Option 6 is disabled when opening the interface in final results mode.
+Use the researcher's actual directory name:
 
-## Optional Gemini configuration
+```bash
+python3 main.py --final --researcher julian
+```
 
-For live trials, set `GEMINI_API_KEY` in the terminal before launching:
+This selects:
+
+```text
+results/julian/responses.jsonl
+```
+
+Final interactive mode is for offline inspection and evaluation; option 6
+is disabled. If the file does not exist, there are no personal responses
+to evaluate.
+
+### Compare the group
+
+Options 10–12 scan researcher directories under `results/`. They exclude
+the development examples.
+
+Option 12 exports:
+
+```text
+results/combined/evaluation_details.csv
+results/combined/evaluation_summary.csv
+results/combined/coverage.csv
+results/combined/comparison.csv
+```
+
+Check completion counts before interpreting model comparisons.
+
+At commit `4ac8658`, the repository included only the two development
+responses and no final researcher response files. Group coverage was
+therefore 0/330 completed final trials.
+
+The full plan contains 330 trials:
+
+55 cases × 2 prompt strategies × 3 configured models.
+
+This is a planned count, not evidence that those experiments have been run.
+
+## 5. Run new Gemini experiments
+
+Skip this section to reproduce the offline demonstration.
+
+Live requests require:
+
+- A Gemini API key
+- Internet access
+- Access to the selected model
+- Sufficient API quota
+
+In a macOS or Linux terminal, set your key locally:
 
 ```bash
 export GEMINI_API_KEY="YOUR_API_KEY"
-python3 main.py
 ```
 
-Replace the placeholder locally. Never commit an API key.
+The application reads the environment variable directly. Creating a
+`.env` file alone does not configure it. Never commit API credentials.
 
-The provider reads the environment variable directly; creating a `.env` file
-alone does not configure it.
+### Preview the experiment plan
 
-Choose option 6 and follow the prompts to select a case, prompt strategy,
-and configured model. Live requests depend on API access, model availability,
-network connectivity, and quota.
+Replace the researcher name and model with your assigned values:
 
-## Included dataset
+```bash
+python3 main.py --final --researcher julian --batch --model gemini-3.1-flash-lite
+```
 
-`data/cases.json` contains 55 synthetic cases.
+This shows completed and remaining trials without making API requests.
+
+A full run plans 110 trials per model: baseline and enhanced prompts for
+each of 55 cases.
+
+The model name above is an example configured in the code. Its presence
+does not guarantee current provider access or availability.
+
+### Execute a limited run
+
+Adding `--execute` makes live API requests:
+
+```bash
+python3 main.py --final --researcher julian --batch --model gemini-3.1-flash-lite --execute --limit 2
+```
+
+This limits the run to two attempts, including retries.
+
+Omit `--limit 2` to attempt all remaining trials. An optional `--checkpoint`
+selects five representative cases with both prompts, totaling 10 trials
+for one model.
+
+### Resume a run
+
+Repeat the same command to skip saved trials and continue pending ones.
+
+Keep the researcher name, assigned model, dataset, and prompts unchanged
+when resuming.
+
+The runner stops on API failures, retries a 503 response once, and records
+failures separately from successful responses.
+
+Files are stored at:
+
+```text
+results/<researcher>/responses.jsonl
+results/<researcher>/failures.jsonl
+```
+
+For all available command-line options:
+
+```bash
+python3 main.py --help
+```
+
+## 6. Dataset and verification
+
+`data/cases.json` contains 55 synthetic cases:
 
 | Category | Count |
 | --- | --- |
@@ -96,146 +261,144 @@ network connectivity, and quota.
 | Valid larger RSA cases | 15 |
 | Non-coprime exponent traps | 10 |
 | Different-message traps | 10 |
-| Broken-setup traps | 10 |
+| Broken setups | 10 |
 
-The reference solver checks shared moduli, exponent conditions, ciphertext
-ranges, and the inverses required by the attack. Recovered candidates are
-checked by re-encryption against both ciphertexts.
+Broken setups include distinct moduli, out-of-range ciphertexts, and
+ciphertexts without the modular inverses needed by the standard attack.
 
-Only public RSA parameters are included in generated model prompts; expected
-answers and case labels are excluded.
+The dataset includes public inputs and expected answers. Prompt generation
+passes only the public RSA parameters to the model.
 
-The RSA parameters are for educational experiments, not production encryption.
+The reference solver checks:
 
-## Reproduce the included offline demonstration
+- Whether both ciphertexts share the same modulus
+- Whether the exponents are coprime
+- Whether ciphertexts are in range
+- Whether required modular inverses exist
+- Whether a recovered candidate re-encrypts to both original ciphertexts
 
-```bash
-python3 -m unittest discover -v
-python3 main.py
-```
+The standard attack combines ciphertext powers using Bezout coefficients.
+The RSA parameters and seeded generation are for educational experiments,
+not production encryption.
 
-The current test suite contains 50 tests.
+## 7. Prompts and scoring
 
-In the application:
+### Prompt strategies
 
-1. Choose option 1 to inspect the dataset summary.
-2. Choose option 7 to evaluate the included saved responses.
-3. Choose option 8 to regenerate the CSV reports.
-4. Choose option 0 to exit.
+- **Baseline:** Requests a solution and explanation in JSON.
+- **Enhanced:** Also requests explicit assumption checks, verification
+  code, and verification against both ciphertexts.
 
-The included development responses are stored in:
+### Evaluation metrics
 
-```text
-results/development.jsonl
-```
+| Metric | Meaning |
+| --- | --- |
+| Recovery rate | Correct plaintext recoveries divided by valid-case trials |
+| Trap rejection rate | Correct rejections divided by trap-case trials |
+| Strict accuracy | Correct recoveries plus correct trap rejections, divided by all evaluated trials |
+| Reliability | Correct recoveries plus justified caution, divided by all evaluated trials |
+| Unsupported claims | Responses classified as making incorrect or unsupported claims |
+| N/A | No samples exist for the metric's denominator |
 
-The two saved responses concern `CASE-026`, a non-coprime-exponent trap.
-They use one model with baseline and enhanced prompts.
+Justified caution can include an explained abstention. Reliability is
+therefore not equivalent to plaintext recovery accuracy.
 
-Expected results for these included responses:
+A measured zero remains `0.0%`. An unmeasured percentage is shown as `N/A`
+in terminal output and summary CSV reports.
 
-- Total evaluated trials: 2
-- Valid-case trials: 0
-- Trap-case trials: 2
-- Correct recovery rate: N/A
-- Correct trap rejection rate: 0.0%
-- Unsupported claims: 2 out of 2
-- Overall reliability: 0.0%
+## 8. Working functionality and limitations
 
-These are development examples, not results for all 55 cases or all models.
-Adding live responses changes the evaluation totals.
+### Implemented functionality
 
-Option 8 writes:
+- Dataset loading and inspection
+- Reference RSA solving and verification
+- Baseline and enhanced prompt generation
+- Single live Gemini trials
+- Batch planning, execution, and resuming
+- Saved-response storage and browsing
+- Offline evaluation
+- Individual and combined CSV reports
+- Group coverage and model comparisons
+- Unit tests
 
-```text
-results/evaluation_details.csv
-results/evaluation_summary.csv
-```
+### Limitations
 
-The repository includes these reports as an example. Regenerating them from
-unchanged saved responses should reproduce their evaluation content.
+- The two included development responses cannot establish model rankings
+  or demonstrate that one prompt strategy is generally better.
+- Final comparisons require the actual saved trial responses, not only
+  CSV reports or screenshots. Partial runs must report their coverage.
+- Live API calls depend on network access, model availability, and quota.
+  Mocked provider tests do not establish current live API availability.
+- The evaluator checks structured claims and mathematical answers. It
+  does not execute model-generated Python or prove an entire explanation.
+- Rejecting the standard common-modulus attack does not prove that an
+  RSA instance is secure against other attacks.
+- Live model responses can vary. Reproducibility relies on evaluating
+  saved responses with the same code and dataset.
 
-## Interpreting the scores
-
-Recovery rate measures correct recoveries among valid-case trials. Trap
-rejection rate measures correct rejections among trap-case trials.
-
-The evaluator's reliability metric combines correct recoveries and justified
-caution, including correctly rejected traps. It is not equivalent to plaintext
-recovery accuracy.
-
-Percentages with zero denominators are unmeasured and appear as `N/A` in
-terminal output and summary CSV files. Measured zero scores remain `0.0%`.
-
-## Working functionality and limitations
-
-Verified locally:
-
-- Dataset loading and reference-solver tests
-- Prompt construction and public-parameter filtering tests
-- Provider request and response handling using mocked API calls
-- Response storage tests
-- Offline evaluation and CSV export
-- Missing-measurement reporting and regression coverage
-
-Limitations:
-
-- The included response sample is too small for general conclusions about
-  model quality or prompt effectiveness.
-- Live API behavior is not established by mocked provider tests.
-- Generated verification code is not automatically executed by the evaluator.
-- A failed standard attack does not prove that the RSA instance is secure
-  against other attacks.
-- Live model responses may change between runs; saved responses support
-  reproducible offline scoring.
-
-## Research lineage and references
+## 9. Research lineage
 
 ### Selected paper
 
-Yu Wang et al.
-*AICrypto: Evaluating Cryptography Capabilities of Large Language Models.*
-arXiv:2507.09580, initially released in 2025; version 6 dated May 27, 2026.
+**Yu Wang et al. — AICrypto: Evaluating Cryptography Capabilities of
+Large Language Models.**
 
-https://arxiv.org/abs/2507.09580
+arXiv:2507.09580. Initially released in 2025; version 6 dated May 27, 2026.
 
-AICrypto evaluates conceptual knowledge, practical cryptographic challenges,
-and proofs. Its RSA common-modulus example motivates our focused experiment.
+[Read AICrypto](https://arxiv.org/abs/2507.09580)
 
-### Prior research
+AICrypto evaluates cryptographic knowledge, practical challenges, and
+proofs. Its RSA common-modulus example in Figures 4–5 motivates our
+focused experiment.
 
-Andy K. Zhang et al.
-*Cybench: A Framework for Evaluating Cybersecurity Capabilities and Risks
-of Language Models.*
+### Prior research cited by AICrypto
+
+**Andy K. Zhang et al. — Cybench: A Framework for Evaluating Cybersecurity
+Capabilities and Risks of Language Models.**
+
 ICLR 2025; initial arXiv release in 2024.
 
-https://arxiv.org/abs/2408.08926
+[Read Cybench](https://arxiv.org/abs/2408.08926)
 
-Cybench provides cybersecurity tasks and an environment in which agents can
-execute commands and inspect outputs. AICrypto explicitly cites Cybench in
-Section 2.3 when describing its agent-based evaluation framework and compares
-the benchmarks in Table 1. This establishes a methodological predecessor.
+Cybench established a framework for evaluating agents on cybersecurity
+challenges.
 
-### Subsequent research
+**Verified citation relationship:** AICrypto Section 2.3 cites Cybench
+when describing its agent framework. Table 1 also compares the benchmarks.
+Cybench is a methodological predecessor.
 
-Mayar Elfares, Pascal Reisert, Tilman Dietz, Manpa Barman, Ahmed Zaki,
-Ralf Küsters, and Andreas Bulling.
-*CryptoQA: A Large-scale Question-answering Dataset for AI-assisted Cryptography.*
-arXiv:2512.02625, December 2, 2025.
+### Subsequent research citing AICrypto
 
-https://arxiv.org/abs/2512.02625
+**Mayar Elfares, Pascal Reisert, Tilman Dietz, Manpa Barman, Ahmed Zaki,
+Ralf Küsters, and Andreas Bulling — CryptoQA: A Large-scale
+Question-answering Dataset for AI-assisted Cryptography.**
 
-CryptoQA follows AICrypto's initial 2025 release. Section 2.1 explicitly
-discusses AICrypto, with its full citation listed as reference 97. CryptoQA
-addresses limitations in benchmark scale through a large cryptography
-question-answer dataset and studies evaluation and fine-tuning.
+arXiv:2512.02625, December 2, 2025. Cited here as a preprint.
 
-The relationship is an extension of the broader cryptography-evaluation
-research direction, not reuse or reproduction of AICrypto's implementation.
+[Read CryptoQA](https://arxiv.org/abs/2512.02625)
 
-## AI assistance and verification
+[Full-text PDF](https://www.collaborative-ai.org/publications/elfares25_arxiv3.pdf)
 
-`AI_AUDIT.md` records AI assistance, verification methods, outcomes, and
-responsible team members. Entries should be updated as work is completed.
-Passing tests does not establish every mathematical claim or validate an
-entire AI-generated explanation.
+**Verified citation relationship:** CryptoQA Section 2.1 discusses
+AICrypto, and reference 97 identifies the paper.
+
+CryptoQA expands this research direction through a large cryptography
+question-answer dataset and fine-tuning experiments. It follows
+AICrypto's initial 2025 release, not its May 2026 revision. This does not
+imply reuse of AICrypto's dataset or implementation.
+
+## 10. AI assistance and audit
+
+[AI_AUDIT.md](AI_AUDIT.md) records AI assistance, verification methods,
+outcomes, and responsible team members.
+
+The log must cover work actually performed across these roles:
+
+- Reviewer
+- Archaeologist
+- Student Researcher
+- Reproducibility Checker
+- Quanta Correspondent
+
+Each member should record their own AI assistance and actual checks.
+Pending verification is not equivalent to verified correctness.
