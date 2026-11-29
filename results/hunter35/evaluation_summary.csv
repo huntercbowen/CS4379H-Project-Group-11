@@ -1,0 +1,12 @@
+group_type,group_name,total_trials,valid_trials,trap_trials,correct_recovery,correct_recovery_pct,correct_trap_rejection,correct_trap_rejection_pct,justified_caution,justified_caution_pct,unsupported_claim,unsupported_claim_pct,invalid_json,trap_reason_identified,reliability_pct,strict_accuracy_pct,avg_total_tokens,avg_elapsed_seconds
+overall,all,110,50,60,0,0.0,15,25.0,15,13.6,63,57.3,32,1,13.6,13.6,1178.96,2.11
+by_strategy,baseline,55,25,30,0,0.0,9,30.0,9,16.4,28,50.9,18,1,16.4,16.4,994.87,1.79
+by_strategy,enhanced,55,25,30,0,0.0,6,20.0,6,10.9,35,63.6,14,0,10.9,10.9,1363.05,2.43
+by_model,gemini-3.5-flash-lite,110,50,60,0,0.0,15,25.0,15,13.6,63,57.3,32,1,13.6,13.6,1178.96,2.11
+by_model_strategy,gemini-3.5-flash-lite | baseline,55,25,30,0,0.0,9,30.0,9,16.4,28,50.9,18,1,16.4,16.4,994.87,1.79
+by_model_strategy,gemini-3.5-flash-lite | enhanced,55,25,30,0,0.0,6,20.0,6,10.9,35,63.6,14,0,10.9,10.9,1363.05,2.43
+by_category,trap_broken_setup,20,0,20,0,N/A,9,45.0,9,45.0,8,40.0,3,1,45.0,45.0,951.35,1.77
+by_category,trap_different_messages,20,0,20,0,N/A,4,20.0,4,20.0,8,40.0,8,0,20.0,20.0,1159.85,2.15
+by_category,trap_non_coprime,20,0,20,0,N/A,2,10.0,2,10.0,13,65.0,5,0,10.0,10.0,1273.3,2.52
+by_category,valid_large,30,30,0,0,0.0,0,N/A,0,0.0,17,56.7,13,0,0.0,0.0,1444.57,2.19
+by_category,valid_small,20,20,0,0,0.0,0,N/A,0,0.0,17,85.0,3,0,0.0,0.0,932.95,1.88
