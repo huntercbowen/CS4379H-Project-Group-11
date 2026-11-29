@@ -98,7 +98,8 @@ class GeminiProvider(LLMProvider):
                 error.close()
                 
             raise LLMProviderError(
-                f"Google API returned HTTP {error.code}: {detail}"
+                f"Google API returned HTTP {error.code}: {detail}",
+                status_code=error.code
             ) from error
 
         except (URLError, TimeoutError) as error:
@@ -145,5 +146,5 @@ class GeminiProvider(LLMProvider):
 
         except (KeyError, IndexError, TypeError, ValueError) as error:
             raise LLMProviderError(
-                "Google returned an unexpected or blocked response."
+                "Unexpected or blocked response from Google API."
             ) from error

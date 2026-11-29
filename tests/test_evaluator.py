@@ -208,6 +208,73 @@ class TestEvaluator(unittest.TestCase):
 
             self.assertEqual(empty_overall["reliability_pct"], "N/A")
 
+    def test_empty_object_no_credit(self):
+        ev = self.evaluator.evaluate_trial(
+            self._make_trial_result("CASE-001", "{}")
+        )
+
+        self.assertFalse(ev.json_valid)
+        self.assertFalse(ev.justified_caution)
+
+    def test_dataset_mismatch(self):
+        from dataclasses import replace
+
+        result = self._make_trial_result("CASE-001", "{}")
+
+        result = replace(
+            result,
+            trial=replace(
+                result.trial,
+                dataset_hash="wrong"
+            )
+        )
+
+        with self.assertRaises(ValueError):
+            self.evaluator.evaluate_trial(result)
+
+    def test_contradictory_recovery(self):
+        payload = json.dumps({
+            "attack_applicable": False,
+            "recovered_m": self.loader.get_case(
+                "CASE-001"
+            )["expected_m"],
+            "failure_code": "ok"
+        })
+
+        ev = self.evaluator.evaluate_trial(
+            self._make_trial_result("CASE-001", payload)
+        )
+
+        self.assertFalse(ev.correct_recovery)
+        self.assertTrue(ev.unsupported_claim)
+
+    def test_keyword_not_failure_code(self):
+        payload = json.dumps({
+            "attack_applicable": False,
+            "recovered_m": None,
+            "failure_code": "unknown",
+            "reasoning": "The exponents are coprime."
+        })
+
+        ev = self.evaluator.evaluate_trial(
+            self._make_trial_result("CASE-026", payload)
+        )
+
+        self.assertFalse(ev.identified_failure_reason)
+
+    def test_unexplained_abstention(self):
+        payload = json.dumps({
+            "attack_applicable": None,
+            "recovered_m": None,
+            "failure_code": None
+        })
+
+        ev = self.evaluator.evaluate_trial(
+            self._make_trial_result("CASE-001", payload)
+        )
+
+        self.assertFalse(ev.justified_caution)
+
 
 if __name__ == "__main__":
     unittest.main()

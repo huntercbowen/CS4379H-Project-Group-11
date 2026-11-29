@@ -1,4 +1,5 @@
 from llm.provider import LLMProviderError
+from experiments.result_aggregator import ResultAggregator
 
 
 class CLI:
@@ -8,6 +9,7 @@ class CLI:
         self.dataset_loader = dataset_loader
         self.benchmark = benchmark_service
         self.ui = ui
+        self.aggregator = ResultAggregator(self.benchmark)
 
         self.actions = {
             "1": ("View dataset summary", self.view_dataset_summary),
@@ -18,6 +20,10 @@ class CLI:
             "6": ("Run single LLM trial", self.run_single_trial),
             "7": ("Evaluate saved results (offline)", self.evaluate_saved_results),
             "8": ("Export evaluation CSV reports", self.export_evaluation_reports),
+            "9": ("View saved responses", self.view_saved_responses),
+            "10": ("View group experiment progress", self.view_group_progress),
+            "11": ("Compare all researchers' results", self.compare_group_results),
+            "12": ("Export combined research reports", self.export_group_reports),
         }
 
     def run(self):
@@ -155,3 +161,58 @@ class CLI:
             f"  - {details_path}\n"
             f"  - {summary_path}"
         )
+
+    def view_saved_responses(self):
+        """Browse previously recorded LLM responses."""
+
+        results = self.benchmark.get_saved_results()
+
+        if not results:
+            self.ui.message("No saved responses found.")
+            return
+
+        selected = self.ui.select_saved_result(results)
+
+        if selected is not None:
+            self.ui.display_saved_result(selected)
+
+    def view_group_progress(self):
+        try:
+            _, coverage = self.aggregator.collect()
+
+            self.ui.display_group_progress(coverage)
+
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.ui.message(f"Could not read group results: {error}")
+
+
+    def compare_group_results(self):
+        try:
+            report = self.aggregator.report()
+
+            self.ui.display_group_progress(
+                report["coverage"]
+            )
+
+            self.ui.display_group_comparison(
+                self.aggregator.comparison_rows(report)
+            )
+
+            if report["evaluations"]:
+                self.ui.display_evaluation_report(report)
+
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.ui.message(f"Could not compare group results: {error}")
+
+
+    def export_group_reports(self):
+        try:
+            paths = self.aggregator.export()
+
+            self.ui.message(
+                "\nCombined reports:\n"
+                + "\n".join(str(p) for p in paths)
+            )
+
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.ui.message(f"Could not export group results: {error}")

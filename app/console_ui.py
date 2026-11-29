@@ -162,6 +162,7 @@ class ConsoleUI:
 
         if response.finish_reason != "STOP":
             print("\nWarning: Generation may be incomplete.")
+
     def display_evaluation_report(self, report):
         print(format_report_text(report))
         print("\n--- Per-Trial Outcomes (latest 10) ---")
@@ -173,3 +174,58 @@ class ConsoleUI:
                 f"{ev.case_id:<10} {ev.model:<24} {ev.strategy:<10} "
                 f"{ev.outcome:<19} {ev.notes}"
             )
+
+    def select_saved_result(self, results):
+        """Allow the user to select a saved response."""
+
+        return self.select_option(
+            "Saved responses",
+            [
+                (
+                    f"{r.trial.case_id} | "
+                    f"{r.trial.model} | "
+                    f"{r.trial.strategy} | "
+                    f"Trial {r.trial.trial_number}",
+                    r
+                )
+                for r in results
+            ]
+        )
+
+    def display_saved_result(self, result):
+        """Display a previously recorded response."""
+
+        print("\nSource: Previously recorded API response")
+
+        print(
+            f"Case: {result.trial.case_id} | "
+            f"{result.trial.model} | "
+            f"{result.trial.strategy}"
+        )
+
+        print(f"Recorded at: {result.timestamp}")
+
+        self.display_llm_response(result.response)
+
+    def display_group_progress(self, coverage):
+        print("\n--- Group experiment progress (final records only) ---")
+        for row in coverage:
+            print(f"{row['researcher']} | {row['model']} | {row['strategy']}: "
+                  f"{row['completed']}/{row['planned']} saved; "
+                  f"{row['logged_api_failures']} logged API failures")
+        done = sum(r["completed"] for r in coverage)
+        planned = sum(r["planned"] for r in coverage)
+        print(f"Total: {done}/{planned} completed")
+        if done < planned:
+            print("Partial data: compare coverage before interpreting accuracy.")
+
+    def display_group_comparison(self, rows):
+        print("\n--- Model and strategy comparison (saved responses only) ---")
+        for row in rows:
+            if row["category"] != "all":
+                continue
+            accuracy = row["strict_accuracy_pct"]
+            text = "N/A" if accuracy is None else f"{accuracy:.1f}%"
+            print(f"{row['model']} | {row['strategy']}: "
+                  f"N={row['total_trials']}, strict accuracy={text}, "
+                  f"mean tokens={row['avg_total_tokens'] if row['avg_total_tokens'] is not None else 'N/A'}")

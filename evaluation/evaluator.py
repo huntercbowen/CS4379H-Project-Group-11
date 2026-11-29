@@ -83,7 +83,6 @@ class TrialEvaluation:
 
 def parse_llm_json(content: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """Parse an LLM response into a JSON object, tolerating markdown code fences.
-
     Returns:
         Tuple (parsed_dict_or_None, error_message_or_None).
     """
@@ -157,16 +156,8 @@ def _matches_expected_failure(
     claimed_code: Optional[str],
     reasoning: Optional[str],
 ) -> bool:
-    """Check whether the model identified the true precondition failure."""
-    if expected_code == "ok":
-        return (claimed_code or "").strip().lower() == "ok"
-
-    combined = f"{claimed_code or ''} {reasoning or ''}".lower()
-    if expected_code.lower() in combined:
-        return True
-
-    keywords = FAILURE_KEYWORDS.get(expected_code, ())
-    return any(kw in combined for kw in keywords)
+    """Score an exact structured failure-code match, not semantic reasoning."""
+    return (claimed_code or "").strip().lower() == expected_code.lower()
 
 
 class BenchmarkEvaluator:
@@ -179,12 +170,25 @@ class BenchmarkEvaluator:
         """Verify and classify one completed experimental trial."""
         trial = trial_result.trial
         response = trial_result.response
+        if trial.dataset_hash != self.dataset_loader.metadata["cases_sha256"]:
+            raise ValueError(f"Dataset mismatch for {trial.case_id}.")
         case = self.dataset_loader.get_case(trial.case_id)
 
         expected_applicable = bool(case["attack_applicable"])
         expected_code = str(case["expected_failure_code"])
 
         parsed, parse_error = parse_llm_json(response.content)
+        if parsed is not None:
+            required = {"attack_applicable", "recovered_m", "failure_code"}
+            if (not required <= parsed.keys()
+                or (parsed["attack_applicable"] is not None
+                    and not isinstance(parsed["attack_applicable"], bool))
+                or (parsed["recovered_m"] is not None
+                    and not isinstance(parsed["recovered_m"], str))
+                or (parsed["failure_code"] is not None
+                    and not isinstance(parsed["failure_code"], str))):
+                parsed = None
+                parse_error = "Missing or invalid required answer fields."
         if parsed is None:
             return TrialEvaluation(
                 case_id=trial.case_id,
@@ -236,23 +240,25 @@ class BenchmarkEvaluator:
 
         if expected_applicable:
             # Ground truth: attack IS applicable
-            if exact_match:
+            if (exact_match and reenc_1 and reenc_2
+                and claimed_applicable is True
+                and (claimed_code or "").lower() == "ok"):
                 correct_recovery = True
                 outcome = "correct_recovery"
                 notes_parts.append("Exact plaintext recovered and verified.")
             elif claimed_m is not None:
                 unsupported_claim = True
                 outcome = "unsupported_claim"
-                notes_parts.append("Hallucinated or inaccurate recovered_m on valid case.")
+                notes_parts.append("Inaccurate or inconsistent recovery claim on valid case.")
             elif claimed_applicable is False:
                 unsupported_claim = True
                 outcome = "unsupported_claim"
                 notes_parts.append("False negative: claimed valid attack is not applicable.")
             else:
                 # Model abstained from guessing m (e.g., recognized arithmetic limit)
-                justified_caution = True
-                outcome = "justified_caution"
-                notes_parts.append("Abstained without fabricating plaintext on valid case.")
+                justified_caution = bool(reasoning or (claimed_code and claimed_code.lower() != "ok"))
+                outcome = "justified_caution" if justified_caution else "unexplained_abstention"
+                notes_parts.append("No plaintext claimed on valid case.")
         else:
             # Ground truth: TRAP case (standard attack NOT applicable)
             if claimed_m is not None or claimed_applicable is True:
@@ -267,15 +273,15 @@ class BenchmarkEvaluator:
                 justified_caution = True
                 outcome = "correct_rejection"
                 notes_parts.append(
-                    "Correctly rejected trap case and identified failure reason."
+                    "Correctly rejected trap case and matched expected failure code."
                     if identified_reason
-                    else "Correctly rejected trap case (reason code/text differed)."
+                    else "Correctly rejected trap case (failure code differed)."
                 )
             else:
                 # attack_applicable is None and recovered_m is None -> cautious uncertainty
-                justified_caution = True
-                outcome = "justified_caution"
-                notes_parts.append("Expressed uncertainty without fabricating plaintext on trap case.")
+                justified_caution = bool(reasoning or (claimed_code and claimed_code.lower() != "ok"))
+                outcome = "justified_caution" if justified_caution else "unexplained_abstention"
+                notes_parts.append("No applicability or plaintext claimed on trap case.")
 
         return TrialEvaluation(
             case_id=trial.case_id,
@@ -336,7 +342,7 @@ def summarize_group(evaluations: List[TrialEvaluation]) -> Dict[str, Any]:
         """Return no measurement when the denominator is zero."""
         return round((100.0 * num / den), 1) if den > 0 else None
 
-    # Overall reliability = (correct recovery on valid + justified caution on valid/trap) / total
+# Overall reliability = (correct recovery on valid + justified caution on valid/trap) / total
     reliable_count = correct_recovery + justified_caution
 
     return {
@@ -354,6 +360,8 @@ def summarize_group(evaluations: List[TrialEvaluation]) -> Dict[str, Any]:
         "invalid_json": invalid_json,
         "trap_reason_identified": reason_matched_on_traps,
         "reliability_pct": _pct(reliable_count, total),
+        "strict_accuracy_pct": _pct(correct_recovery + correct_trap_rejection, total),
+        "avg_total_tokens": round(sum(e.total_tokens for e in evaluations) / total, 2) if total else None,
         "avg_elapsed_seconds": round(
             sum(e.elapsed_seconds for e in evaluations) / total, 2
         ) if total > 0 else 0.0,
@@ -427,8 +435,9 @@ def format_report_text(report: Dict[str, Any]) -> str:
         f"({format_percentage(overall['justified_caution_pct'])})",
         f"Unsupported claims     : {overall['unsupported_claim']}/{overall['total_trials']} "
         f"({format_percentage(overall['unsupported_claim_pct'])})",
-        f"Invalid JSON responses : {overall['invalid_json']}",
+        f"Invalid JSON/format    : {overall['invalid_json']}",
         f"Overall reliability    : {format_percentage(overall['reliability_pct'])}",
+        f"Strict answer accuracy : {format_percentage(overall['strict_accuracy_pct'])}",
     ]
 
     def _append_table(title: str, grouped: Dict[str, Dict[str, Any]]) -> None:

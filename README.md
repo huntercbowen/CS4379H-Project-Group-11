@@ -33,11 +33,8 @@ CSV export, and unit tests do not require an API key.
 
 ## Clone and run
 
-The completed evaluation functionality and Julian's reporting improvements
-are currently available on the `julian-contributions` branch.
-
 ```bash
-git clone --branch julian-contributions https://github.com/huntercbowen/CS4379H-Project-Group-11.git
+git clone --branch main https://github.com/huntercbowen/CS4379H-Project-Group-11.git
 cd CS4379H-Project-Group-11
 python3 main.py
 ```
@@ -56,6 +53,10 @@ Run commands from the repository root.
 | 6 | Submit a single live LLM trial and save its response |
 | 7 | Evaluate saved responses offline |
 | 8 | Export detailed and summary CSV reports |
+| 9 | Browse previously saved LLM responses |
+| 10 | View group experiment progress |
+| 11 | Compare all researcher's results |
+| 12 | Export combined research reports |
 | 0 | Exit |
 
 The baseline prompt requests a solution and explanation. The enhanced prompt
@@ -63,6 +64,9 @@ also requests explicit assumption checks, executable verification code, and
 verification against both ciphertexts.
 
 Both prompts request structured JSON responses.
+
+Automated experiments are run from the command line, not the interactive
+menu. Option 6 is disabled when opening the interface in final results mode.
 
 ## Optional Gemini configuration
 
