@@ -8,6 +8,7 @@
 
 This project investigates whether AI models correctly recognize when the
 textbook RSA common-modulus attack works and when its assumptions fail.
+The two models used were Gemini 3.1 Flash-lite and Gemini 3.5 Flash-lite.
 
 We compare two prompting strategies on 55 synthetic RSA cases. A reference
 solver and an offline evaluator check model answers against known results.
@@ -25,10 +26,7 @@ student experiment rather than a reproduction of the full benchmark.
 The application uses Python's standard library. No additional packages,
 installation commands, build step, or web deployment are required.
 
-The current 65-test suite passes on Python 3.13.7 in macOS and Python 3.12.14 in Linux.
-
-After cloning, no API key or network access is needed to inspect the
-dataset, run the reference solver, evaluate saved responses, or export reports.
+The current test suite passes on Python 3.13.7 in macOS and Python 3.12.14 in Linux.
 
 ## 2. Clone and start the application
 
@@ -42,77 +40,120 @@ Run all commands from the repository root.
 
 If your system uses `python` for Python 3, substitute `python` for `python3`.
 
-## 3. Run the offline demonstration
+### Windows (PowerShell)
 
-First, run the tests:
+```powershell
+git clone https://github.com/huntercbowen/CS4379H-Project-Group-11.git
+cd CS4379H-Project-Group-11
+py main.py
+```
+
+Run the unit tests using:
+
+```powershell
+py -m unittest discover -v
+```
+
+Throughout this README, Windows users may substitute `py`
+for `python3`.
+
+## 3. Run the demonstration
+
+### Step 1: Run the unit tests
+
+From the repository root:
 
 ```bash
 python3 -m unittest discover -v
 ```
 
-Then start the application:
+### Step 2: Start the application
 
 ```bash
 python3 main.py
 ```
 
-Follow these steps in the menu:
+Windows users may substitute `py` for `python3`.
 
-| Step | Enter | Expected output |
+### Step 3: Demonstrate the application offline
+
+| Step | Menu input | Expected output |
 | --- | --- | --- |
-| View the dataset | `1` | 55 cases across five categories |
-| Solve a valid case | `4`, then `CASE-001` | Plaintext `28523`, decoded text `ok`, verified re-encryption, and `PASS` |
-| Check a trap case | `4`, then `CASE-026` | Exponent GCD of 5, failure code `non_coprime_exponents`, and `PASS` |
-| Evaluate saved responses | `7` | Evaluation scores for the selected response file |
-| Export CSV reports | `8` | Paths to the generated detail and summary reports |
+| View dataset summary | `1` | 55 cases across five categories |
+| List test cases | `2` | Available RSA test cases |
+| Inspect a case | `3` | RSA parameters and expected results |
+| Solve a valid case | `4`, then `CASE-001` | Plaintext `28523`, decoded text `ok`, and PASS |
+| Check a trap case | `4`, then `CASE-026` | Exponent GCD of 5 and correct attack rejection |
+| Generate an LLM prompt | `5` | Baseline or enhanced prompt |
+| View experimental coverage | `10` | Completed and remaining trials |
+| Compare experimental results | `11` | Model and prompting strategy comparisons |
+| Export combined reports | `12` | Generated CSV reports |
 | Exit | `0` | Return to the terminal |
 
-A trap case can produce `PASS` because the solver correctly rejected the
-attack and matched the expected result. It does not mean plaintext was recovered.
+The completed experiments contain 220 responses across
+Gemini 3.1 Flash-Lite and Gemini 3.5 Flash-Lite.
 
-### Included development results
+### Step 4: Run your own live LLM trial
 
-By default, the application reads:
+Live trials require internet access, a Gemini API key,
+and sufficient API quota.
 
-```text
-results/development.jsonl
-```
+An API key can be obtained from:
 
-The included file contains two responses for `CASE-026`: one baseline and
-one enhanced response from the same model.
+https://aistudio.google.com/apikey
 
-With those two responses unchanged, the expected evaluation is:
+Exit the application before configuring your API key.
 
-| Metric | Expected result |
-| --- | --- |
-| Evaluated trials | 2 |
-| Valid-case trials | 0 |
-| Trap-case trials | 2 |
-| Correct recovery rate | N/A |
-| Correct trap rejection rate | 0.0% |
-| Unsupported claims | 2 out of 2 |
-| Overall reliability | 0.0% |
-| Strict answer accuracy | 0.0% |
-
-These are development examples, not a completed comparison of all models.
-Adding responses changes the evaluation totals.
-
-### Evaluate without using the menu
+For macOS or Linux:
 
 ```bash
-python3 -m evaluation.evaluator --results results/development.jsonl --export-dir results
+export GEMINI_API_KEY="YOUR_API_KEY"
 ```
 
-This command evaluates saved responses without contacting an AI model.
+For Windows PowerShell:
 
-It writes:
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Enter Gemini API key"
+```
 
-- `results/evaluation_details.csv`: one row per evaluated trial.
-- `results/evaluation_summary.csv`: overall and grouped metrics.
+Restart the application from the same terminal:
 
-Both reports are included as examples. Exporting overwrites them.
-The same saved responses, code, and dataset should reproduce their
-evaluation content.
+```bash
+python3 main.py
+```
+
+Select option `6` to run a live LLM trial.
+
+1. Select an RSA test case.
+2. Select an available Gemini model.
+3. Select the baseline or enhanced prompting strategy.
+4. Confirm the trial when prompted.
+5. Review the generated response.
+
+The application saves the response for offline evaluation.
+
+Select option `7` to evaluate saved responses, option `8`
+to export evaluation reports, or option `9` to browse
+previously saved responses.
+
+### Recommended demonstration cases
+
+| Case | Purpose |
+| --- | --- |
+| CASE-001 | Valid small RSA common-modulus attack |
+| CASE-011 | Valid larger RSA common-modulus attack |
+| CASE-026 | Non-coprime exponent trap |
+| CASE-036 | Different-message trap |
+| CASE-046 | Broken RSA setup |
+
+Live requests may fail because of provider availability
+or API quota restrictions.
+
+### Response storage
+
+By default, individual live trials are saved to:
+
+results/development.jsonl
 
 ## 4. Menu guide
 
@@ -134,24 +175,6 @@ evaluation content.
 
 Option 6 requires an API key. The other options can operate offline.
 
-### Inspect one researcher's results
-
-Use the researcher's actual directory name:
-
-```bash
-python3 main.py --final --researcher julian
-```
-
-This selects:
-
-```text
-results/julian/responses.jsonl
-```
-
-Final interactive mode is for offline inspection and evaluation; option 6
-is disabled. If the file does not exist, there are no personal responses
-to evaluate.
-
 ### Compare the group
 
 Options 10–12 scan researcher directories under `results/`. They exclude
@@ -168,15 +191,26 @@ results/combined/comparison.csv
 
 Check completion counts before interpreting model comparisons.
 
-At commit `4ac8658`, the repository included only the two development
-responses and no final researcher response files. Group coverage was
-therefore 0/330 completed final trials.
+### Final experimental coverage
 
-The full plan contains 330 trials:
+The original benchmark configuration planned 330 trials:
 
-55 cases × 2 prompt strategies × 3 configured models.
+55 cases × 2 prompting strategies × 3 models.
 
-This is a planned count, not evidence that those experiments have been run.
+The completed study contains 220 responses:
+
+55 cases × 2 prompting strategies × 2 models.
+
+The group progress display may still report 220/330 because
+Gemini 3.6 Flash remains in the application's configured
+experiment plan.
+
+Gemini 3.6 Flash was not completed because of API quota and
+availability restrictions. Its accuracy is unmeasured (N/A),
+not zero.
+
+The final research analysis compares only the two completed
+model experiments.
 
 ## 5. Run new Gemini experiments
 
@@ -193,6 +227,12 @@ In a macOS or Linux terminal, set your key locally:
 
 ```bash
 export GEMINI_API_KEY="YOUR_API_KEY"
+```
+
+For Windows PowerShell:
+
+```powershell
+$env:GEMINI_API_KEY = Read-Host "Enter Gemini API key"
 ```
 
 The application reads the environment variable directly. Creating a
@@ -323,18 +363,27 @@ in terminal output and summary CSV reports.
 
 ### Limitations
 
-- The two included development responses cannot establish model rankings
-  or demonstrate that one prompt strategy is generally better.
-- Final comparisons require the actual saved trial responses, not only
-  CSV reports or screenshots. Partial runs must report their coverage.
-- Live API calls depend on network access, model availability, and quota.
-  Mocked provider tests do not establish current live API availability.
-- The evaluator checks structured claims and mathematical answers. It
-  does not execute model-generated Python or prove an entire explanation.
-- Rejecting the standard common-modulus attack does not prove that an
-  RSA instance is secure against other attacks.
-- Live model responses can vary. Reproducibility relies on evaluating
-  saved responses with the same code and dataset.
+- The original experiment targeted three Gemini models.
+  API quota restrictions and service availability limited
+  the completed study to two models and 220 responses.
+- Only one response was collected for each model, case,
+  and prompting strategy combination.
+- The two completed models belong to the same model family,
+  limiting generalization to other LLM architectures.
+- The synthetic dataset is publicly available, so the models may
+  have already been exposed to the benchmark cases.
+- The evaluator checks structured claims and mathematical
+  answers. It does not execute model-generated Python or
+  establish the correctness of explanations.
+- Invalid JSON responses are penalized during strict
+  evaluation, even when portions of their reasoning may
+  be correct.
+- Exact failure-code matching may underestimate recognition
+  of failed assumptions expressed using alternative wording.
+- API availability, server congestion, and parallel requests
+  may influence response-time measurements.
+- Live model responses can vary. Reproducibility relies on
+  evaluating saved responses with the same code and dataset.
 
 ## 9. Research lineage
 

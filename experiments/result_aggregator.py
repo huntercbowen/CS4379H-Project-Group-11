@@ -12,7 +12,7 @@ from llm.prompts import PromptStrategy
 
 
 class ResultAggregator:
-    """Validate final records against the fixed plan; never contact an API."""
+    """Validate final records against the fixed plan"""
 
     def __init__(self, benchmark, results_root=None):
         self.benchmark = benchmark
