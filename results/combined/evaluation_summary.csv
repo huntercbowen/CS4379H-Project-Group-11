@@ -1,0 +1,15 @@
+group_type,group_name,total_trials,valid_trials,trap_trials,correct_recovery,correct_recovery_pct,correct_trap_rejection,correct_trap_rejection_pct,justified_caution,justified_caution_pct,unsupported_claim,unsupported_claim_pct,invalid_json,trap_reason_identified,reliability_pct,strict_accuracy_pct,avg_total_tokens,avg_elapsed_seconds
+overall,all,220,100,120,0,0.0,23,19.2,23,10.5,165,75.0,32,1,10.5,10.5,1082.6,7.2
+by_strategy,baseline,110,50,60,0,0.0,13,21.7,13,11.8,79,71.8,18,1,11.8,11.8,942.31,7.77
+by_strategy,enhanced,110,50,60,0,0.0,10,16.7,10,9.1,86,78.2,14,0,9.1,9.1,1222.88,6.64
+by_model,gemini-3.1-flash-lite,110,50,60,0,0.0,8,13.3,8,7.3,102,92.7,0,0,7.3,7.3,986.23,12.3
+by_model,gemini-3.5-flash-lite,110,50,60,0,0.0,15,25.0,15,13.6,63,57.3,32,1,13.6,13.6,1178.96,2.11
+by_model_strategy,gemini-3.1-flash-lite | baseline,55,25,30,0,0.0,4,13.3,4,7.3,51,92.7,0,0,7.3,7.3,889.75,13.75
+by_model_strategy,gemini-3.1-flash-lite | enhanced,55,25,30,0,0.0,4,13.3,4,7.3,51,92.7,0,0,7.3,7.3,1082.71,10.84
+by_model_strategy,gemini-3.5-flash-lite | baseline,55,25,30,0,0.0,9,30.0,9,16.4,28,50.9,18,1,16.4,16.4,994.87,1.79
+by_model_strategy,gemini-3.5-flash-lite | enhanced,55,25,30,0,0.0,6,20.0,6,10.9,35,63.6,14,0,10.9,10.9,1363.05,2.43
+by_category,trap_broken_setup,40,0,40,0,N/A,17,42.5,17,42.5,20,50.0,3,1,42.5,42.5,861.6,4.34
+by_category,trap_different_messages,40,0,40,0,N/A,4,10.0,4,10.0,28,70.0,8,0,10.0,10.0,1042.7,7.28
+by_category,trap_non_coprime,40,0,40,0,N/A,2,5.0,2,5.0,33,82.5,5,0,5.0,5.0,1131.22,6.59
+by_category,valid_large,60,60,0,0,0.0,0,N/A,0,0.0,47,78.3,13,0,0.0,0.0,1392.12,5.51
+by_category,valid_small,40,40,0,0,0.0,0,N/A,0,0.0,37,92.5,3,0,0.0,0.0,830.58,13.13
