@@ -23,9 +23,11 @@ class GeminiProvider(LLMProvider):
         "gemini-3.1-flash-lite",
         "gemini-3.5-flash-lite",
         "gemini-3.6-flash",
+        "gemma-4-31b-it",
+        "gemma-4-26b-a4b-it",
     )
 
-    def __init__(self, api_key=None, timeout=120):
+    def __init__(self, api_key=None, timeout=300):
         self.api_key = api_key or os.getenv("GEMINI_API_KEY")
         self.timeout = timeout
 
@@ -55,9 +57,13 @@ class GeminiProvider(LLMProvider):
             ],
             "generationConfig": {
                 "temperature": 0,
-                "maxOutputTokens": 4096
             }
         }
+
+        if model.startswith("gemma-4-"):
+            payload["generationConfig"]["thinkingConfig"] = {
+                "thinkingLevel": "minimal"
+            }
 
         request = Request(
             url,
